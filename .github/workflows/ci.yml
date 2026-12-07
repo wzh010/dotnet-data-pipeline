@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: restore
+        run: dotnet restore
+
+      - name: build
+        run: dotnet build --no-restore -c Release
+
+      # The suite makes no network calls: canned transports, fixed clocks, temp SQLite
+      # files. A failure here is the code, never the internet.
+      - name: test
+        run: dotnet test --no-build -c Release --logger "console;verbosity=normal"
+
+      # One page is enough to prove the whole graph wires together: real HttpClient, real
+      # TLS, real robots.txt, real AngleSharp, real SQLite. Mocks cannot catch the class
+      # of failure this catches — a sandbox site that changed its markup.
+      - name: crawl the sandbox site
+        run: >
+          dotnet run --project src/ScrapePipeline.Worker -c Release --no-build --
+          --crawler:MaxPages 1
+          --crawler:MaxRequests 6
+          --crawler:MinIntervalMs 250
+          --crawler:MaxRuntimeSeconds 120
+
+      - name: check the export
+        run: |
+          set -euo pipefail
+          csv=src/ScrapePipeline.Worker/bin/Release/net8.0/out/books.csv
+          test -s "$csv"
+
+          # UTF-8 BOM, because a CSV full of "Â£" is the bug this file exists to avoid.
+          head -c 3 "$csv" | od -An -tx1 | tr -d ' \n' | grep -qx 'efbbbf'
+
+          head -n 1 "$csv" | grep -q '_source_url,_depth,_first_seen_utc,_last_seen_utc,_changed_utc,_times_seen'
+
+          # No record may begin with a formula character: the guard is the apostrophe the
+          # exporter writes, so a bare =, +, @ or - at the start of a line is a regression.
+          ! grep -qE '^[=+@-]' "$csv"
+
+          jq -e 'length >= 1' src/ScrapePipeline.Worker/bin/Release/net8.0/out/books.json
+
+      - name: run it twice — the second crawl must update rows, not invent them
+        run: |
+          set -euo pipefail
+          db=src/ScrapePipeline.Worker/bin/Release/net8.0/data/scrape.db
+          dotnet run --project src/ScrapePipeline.Worker -c Release --no-build -- \
+            --crawler:MaxPages 1 --crawler:MaxRequests 6 --crawler:MinIntervalMs 250
+
+          # One row per book, seen twice: the alternative is a table that grows forever
+          # and answers nothing, which is the failure mode of a first scraper.
+          sqlite3 "$db" "select count(*) from item where times_seen > 1" | grep -qv '^0$'
+          seen=$(sqlite3 "$db" "select max(times_seen) from item")
+          test "$seen" -ge 2
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crawl-output
+          path: |
+            src/ScrapePipeline.Worker/bin/Release/net8.0/out/
+            src/ScrapePipeline.Worker/bin/Release/net8.0/data/
+          if-no-files-found: ignore
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: build
+        run: docker build -t scrape-pipeline:ci .
+
+      # The mounts are the contract: the frontier has to outlive the container or the
+      # "resumable" claim in the README is decoration.
+      - name: smoke run
+        run: |
+          set -euo pipefail
+          mkdir -p data out
+          docker run --rm \
+            -v "$PWD/data:/app/data" \
+            -v "$PWD/out:/app/out" \
+            -e crawler__MaxPages=1 \
+            -e crawler__MaxRequests=6 \
+            -e crawler__MinIntervalMs=250 \
+            scrape-pipeline:ci
+          test -s out/books.csv
+          test -s data/scrape.db

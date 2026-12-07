@@ -1,0 +1,28 @@
+bin/
+obj/
+.vs/
+out/
+artifacts/
+
+# The crawl state belongs to the mounted volume, never to an image layer. A baked .db
+# means the next container starts with somebody else's frontier and calls it a resume.
+*.db
+*.db-shm
+*.db-wal
+data/
+
+.git/
+.github/
+tests/
+docs/
+*.md
+.dockerignore
+Dockerfile
+.editorconfig
+
+# Configs that are somebody's real target list and credentials, if this repo ever grows
+# beyond the sandbox sites.
+appsettings.Development.json
+*.local.json
+secrets.env
+sites/client-*.json
