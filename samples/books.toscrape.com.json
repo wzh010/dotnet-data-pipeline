@@ -1,0 +1,90 @@
+{
+  "name": "books.toscrape.com",
+  "description": "Listing-page recipe for books.toscrape.com, the sandbox site Scrapinghub maintains for exactly this purpose. One row per book card. Detail pages are a second recipe (docs/recipes.md) because one item selector per run is a deliberate limit.",
+  "seedUrls": [
+    "https://books.toscrape.com/"
+  ],
+  "follow": {
+    "sameOriginOnly": true,
+    "treatWwwAsSameOrigin": true,
+    "maxDepth": 2,
+    "allowPathPrefixes": [],
+    "denyPathPatterns": [
+      "/basket*",
+      "/accounts*",
+      "*logout*"
+    ],
+    "skipExtensions": [
+      ".pdf",
+      ".jpg",
+      ".jpeg",
+      ".png",
+      ".gif",
+      ".webp",
+      ".svg",
+      ".ico",
+      ".zip",
+      ".gz",
+      ".csv",
+      ".xls",
+      ".xlsx",
+      ".doc",
+      ".docx",
+      ".mp4",
+      ".js",
+      ".css"
+    ],
+    "maxLinksPerPage": 150
+  },
+  "extractPathPrefixes": [
+    "/catalogue/category"
+  ],
+  "extract": {
+    "itemSelector": "article.product_pod",
+    "keyField": "title",
+    "fields": [
+      {
+        "name": "title",
+        "selector": "h3 a",
+        "attribute": "title",
+        "kind": "Text",
+        "required": true
+      },
+      {
+        "name": "price",
+        "selector": "p.price_color",
+        "regex": "([0-9]+[.,][0-9]{2})",
+        "kind": "Price"
+      },
+      {
+        "name": "currency",
+        "selector": "p.price_color",
+        "kind": "Currency"
+      },
+      {
+        "name": "rating",
+        "selector": "p.star-rating",
+        "attribute": "class",
+        "regex": "star-rating\\s+(\\w+)",
+        "kind": "Text"
+      },
+      {
+        "name": "availability",
+        "selector": "p.in-stock",
+        "kind": "Text"
+      },
+      {
+        "name": "detailUrl",
+        "selector": "h3 a",
+        "attribute": "href",
+        "kind": "Url"
+      },
+      {
+        "name": "imageUrl",
+        "selector": "img.thumbnail",
+        "attribute": "src",
+        "kind": "Url"
+      }
+    ]
+  }
+}

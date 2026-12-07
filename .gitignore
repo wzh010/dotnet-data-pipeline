@@ -1,0 +1,19 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+out/
+artifacts/
+
+# runtime state: the crawl frontier and the extracted items
+*.db
+*.db-shm
+*.db-wal
+data/
+
+# never commit credentials or client-specific site configs
+appsettings.Development.json
+*.local.json
+secrets.env
+sites/client-*.json

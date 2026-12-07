@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ScrapePipeline.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      1.11.1 rather than the widely-copied 1.1.2: the older package carries
+      GHSA-pgww-46g-26qg, and an HTML parser fed other people's markup is the wrong
+      place to accept a known advisory. On net8.0 it brings no dependencies.
+    -->
+    <PackageReference Include="AngleSharp" Version="1.11.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ScrapePipeline.Core\ScrapePipeline.Core.csproj" />
+  </ItemGroup>
+
+</Project>

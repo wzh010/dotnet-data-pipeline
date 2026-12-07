@@ -1,0 +1,53 @@
+{
+  "name": "quotes.toscrape.com",
+  "description": "Second recipe, written to show the two things the books recipe cannot: a multi-value column (tags) and pagination walked by depth rather than by a hand-written loop.",
+  "seedUrls": [
+    "https://quotes.toscrape.com/"
+  ],
+  "follow": {
+    "sameOriginOnly": true,
+    "treatWwwAsSameOrigin": true,
+    "maxDepth": 3,
+    "allowPathPrefixes": [
+      "/"
+    ],
+    "denyPathPatterns": [
+      "/login*",
+      "/logout*",
+      "/tag/*"
+    ],
+    "maxLinksPerPage": 60
+  },
+  "extractPathPrefixes": [
+    "/"
+  ],
+  "extract": {
+    "itemSelector": "div.quote",
+    "keyField": "text",
+    "fields": [
+      {
+        "name": "text",
+        "selector": "span.text",
+        "kind": "Text",
+        "required": true
+      },
+      {
+        "name": "author",
+        "selector": "small.author",
+        "kind": "Text"
+      },
+      {
+        "name": "authorUrl",
+        "selector": "span a",
+        "attribute": "href",
+        "kind": "Url"
+      },
+      {
+        "name": "tags",
+        "selector": "a.tag",
+        "kind": "Text",
+        "many": true
+      }
+    ]
+  }
+}

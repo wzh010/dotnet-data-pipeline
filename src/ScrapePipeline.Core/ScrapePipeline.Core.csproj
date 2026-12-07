@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>ScrapePipeline.Core</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    Deliberately package-free. Robots parsing, URL normalisation, rate limiting,
+    backoff, the crawl loop and the CSV writer are all hand-rolled against the
+    specs, which is the part worth reviewing: it means the policy layer can be
+    unit-tested without a socket, a browser or a database.
+    System.Text.Json ships with the net8.0 runtime, so it is not a dependency.
+  -->
+
+</Project>

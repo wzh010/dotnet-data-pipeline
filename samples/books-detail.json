@@ -1,0 +1,70 @@
+{
+  "name": "books-detail",
+  "description": "Detail-page recipe for books.toscrape.com: one row per page, so itemSelector is empty and every field selector runs against the document. Kept separate from the listing recipe on purpose — one item selector per run means one meaning per column.",
+  "seedUrls": [
+    "https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html"
+  ],
+  "follow": {
+    "sameOriginOnly": true,
+    "treatWwwAsSameOrigin": true,
+    "maxDepth": 1,
+    "denyPathPatterns": [
+      "*/page-*.html",
+      "/basket*",
+      "/accounts*"
+    ],
+    "maxLinksPerPage": 40
+  },
+  "extractPathPrefixes": [
+    "/catalogue/"
+  ],
+  "extract": {
+    "itemSelector": "",
+    "keyField": "title",
+    "fields": [
+      {
+        "name": "title",
+        "selector": "div.product_main h1",
+        "required": true
+      },
+      {
+        "name": "price",
+        "selector": "p.price_color",
+        "kind": "Price"
+      },
+      {
+        "name": "currency",
+        "selector": "p.price_color",
+        "kind": "Currency"
+      },
+      {
+        "name": "upc",
+        "selector": "table.table-striped tr:nth-child(1) td",
+        "regex": "([0-9A-Za-z]{13})"
+      },
+      {
+        "name": "stock",
+        "selector": "p.availability",
+        "regex": "(\\d+) available",
+        "kind": "Number"
+      },
+      {
+        "name": "rating",
+        "selector": "p.star-rating",
+        "attribute": "class",
+        "regex": "star-rating\\s+(\\w+)"
+      },
+      {
+        "name": "cover",
+        "selector": "div.item img",
+        "attribute": "src",
+        "kind": "Url"
+      },
+      {
+        "name": "description",
+        "selector": "div.product_description p",
+        "kind": "Text"
+      }
+    ]
+  }
+}
