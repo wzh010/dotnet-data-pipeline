@@ -60,9 +60,9 @@ internal sealed class FakeTransport : IHttpTransport, IRobotsFetcher
         return this;
     }
 
-    public FakeTransport RespondRobots(string url, string body)
+    public FakeTransport RespondRobots(string url, TransportResponse response)
     {
-        _robots[url] = new TransportResponse(200, "text/plain", body, null, Responses.NoHeaders);
+        _robots[url] = response;
         return this;
     }
 
@@ -161,10 +161,11 @@ internal sealed class InMemoryFrontier : IFrontier
         return Task.CompletedTask;
     }
 
-    public Task<int> CountAsync(FrontierState? state = null, CancellationToken ct = default) =>
-        Task.FromResult(state is null
-            ? _rows.Count
-            : _rows.Count(r => r.State == state.ToString().ToLowerInvariant()));
+    public Task<int> CountAsync(FrontierState? state = null, CancellationToken ct = default)
+    {
+        var wanted = state?.ToString().ToLowerInvariant();
+        return Task.FromResult(wanted is null ? _rows.Count : _rows.Count(r => r.State == wanted));
+    }
 
     public Task<IReadOnlyList<Uri>> PeekAsync(int take, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Uri>>(_rows.Where(r => r.State == "pending").Select(r => r.Url).Take(take).ToList());
@@ -177,9 +178,14 @@ internal sealed class InMemoryFrontier : IFrontier
             ? Task.FromResult<DateTimeOffset?>(next)
             : Task.FromResult<DateTimeOffset?>(null);
 
-    private Row Require(long id) =>
-        _rows.Indexed().FirstOrDefault(x => x.Index == id).Item
-        ?? throw new InvalidOperationException($"no frontier row with id {id}");
+    private Row Require(long id)
+    {
+        var at = (int)id;
+        if (at < 0 || at >= _rows.Count)
+            throw new InvalidOperationException($"no frontier row with id {id}");
+
+        return _rows[at];
+    }
 
     private void Replace(Row row)
     {
@@ -192,7 +198,15 @@ internal sealed class InMemoryFrontier : IFrontier
 
     private static bool SameUrl(Row a, Row b) => a.Url.AbsoluteUri == b.Url.AbsoluteUri;
 
-    private long Index(Row row) => _rows.Indexed().First(x => ReferenceEquals(x.Item, row)).Index;
+    // Matched by URL as well as by reference: Replace swaps a row for a new instance,
+    // so the caller's copy is no longer the object sitting in the list.
+    private long Index(Row row)
+    {
+        var at = _rows.FindIndex(r => ReferenceEquals(r, row) || SameUrl(r, row));
+        return at >= 0
+            ? at
+            : throw new InvalidOperationException($"row {row.Url} is not in the frontier");
+    }
 }
 
 internal sealed class InMemoryItems : IItemStore

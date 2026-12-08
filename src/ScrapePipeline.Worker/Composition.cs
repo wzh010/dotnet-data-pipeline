@@ -5,6 +5,7 @@ using ScrapePipeline.Core;
 using ScrapePipeline.Core.Engine;
 using ScrapePipeline.Core.Politeness;
 using ScrapePipeline.Core.Retry;
+using ScrapePipeline.Core.Robots;
 using ScrapePipeline.Http;
 using ScrapePipeline.Storage;
 using ScrapePipeline.Web;

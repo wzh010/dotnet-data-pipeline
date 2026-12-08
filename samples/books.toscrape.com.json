@@ -70,7 +70,7 @@
       },
       {
         "name": "availability",
-        "selector": "p.in-stock",
+        "selector": "p.availability",
         "kind": "Text"
       },
       {

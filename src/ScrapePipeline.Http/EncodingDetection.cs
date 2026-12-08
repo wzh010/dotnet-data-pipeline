@@ -28,11 +28,13 @@ public static class EncodingDetection
         try
         {
             // The replacement fallbacks matter: a decoder that throws turns a
-            // mislabelled page into a failed crawl instead of one odd character.
+            // mislabelled page into a failed crawl instead of one odd character. The
+            // decoder's replacement is spelled out because the default is '?', which is
+            // indistinguishable from a question mark the page really contained.
             return Encoding.GetEncoding(
                 name,
                 EncoderFallback.ReplacementFallback,
-                DecoderFallback.ReplacementFallback);
+                new DecoderReplacementFallback("\uFFFD"));
         }
         catch (ArgumentException)
         {
@@ -126,11 +128,8 @@ public static class EncodingDetection
         var declared = FromContentTypeCharset(contentTypeCharset);
         var bom = FromByteOrderMark(bytes);
 
-        if (bom is not null && declared is not null && bom.CodePage != declared.CodePage)
-            return bom.GetString(bytes);
-
         if (bom is not null)
-            return bom.GetString(bytes);
+            return DecodeWithoutPreamble(bom, bytes);
 
         if (declared is not null)
             return declared.GetString(bytes);
@@ -149,6 +148,16 @@ public static class EncodingDetection
             // silently replaced with U+FFFD everywhere.
             return Encoding.Latin1.GetString(bytes);
         }
+    }
+
+    /// <summary>
+    /// GetString decodes the mark along with the text, so a decoder that trusted the
+    /// mark has to step over it — otherwise every scraped title starts with U+FEFF.
+    /// </summary>
+    private static string DecodeWithoutPreamble(Encoding bom, byte[] bytes)
+    {
+        var skip = bom.GetPreamble().Length;
+        return bom.GetString(bytes, skip, bytes.Length - skip);
     }
 
     private static bool StartsWith(ReadOnlySpan<byte> bytes, ReadOnlySpan<byte> prefix) =>

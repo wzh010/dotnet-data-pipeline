@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using ScrapePipeline.Core;
@@ -52,7 +53,7 @@ public sealed class HttpClientTransport : IHttpTransport, IRobotsFetcher, IDispo
         };
     }
 
-    private static HttpMessageHandler CreateHandler(HttpTransportOptions options) => new HttpClientHandler
+    private static HttpMessageHandler CreateHandler(HttpTransportOptions options) => new SocketsHttpHandler
     {
         AllowAutoRedirect = false,
         UseCookies = false,

@@ -77,6 +77,11 @@ public static class Exporters
             record["_changed_utc"] = row.ChangedAt;
             record["_times_seen"] = row.TimesSeen.ToString(CultureInfo.InvariantCulture);
 
+            // A blank is an absent value, and the JSON contract is that an absent value is
+            // absent: `"price": null` makes every consumer handle two empty shapes.
+            foreach (var blank in record.Where(pair => pair.Value is null).Select(pair => pair.Key).ToList())
+                record.Remove(blank);
+
             await file.WriteAsync(JsonSerializer.Serialize(record, Pretty));
             rows++;
         }
@@ -145,14 +150,14 @@ public static class Exporters
             return string.Empty;
 
         var text = Sanitize(value);
-        var needsQuotes = text.AsSpan().IndexOfAny(',', '"', '\r', '\n') >= 0
-            || text.StartsWith(' ')
-            || text.EndsWith(' ');
+        if (text.Length == 0)
+            return string.Empty;
 
-        if (text.StartsWith('=', StringComparison.Ordinal)
-            || text.StartsWith('+', StringComparison.Ordinal)
-            || text.StartsWith('-', StringComparison.Ordinal)
-            || text.StartsWith('@', StringComparison.Ordinal))
+        var needsQuotes = text.Contains(',') || text.Contains('"') || text.Contains('\r') || text.Contains('\n')
+            || text[0] == ' '
+            || text[^1] == ' ';
+
+        if (text[0] is '=' or '+' or '-' or '@')
         {
             // Only when it is genuinely unquoted-looking; a formula guard on a quoted
             // numeric column would just be a wrong number.

@@ -23,7 +23,7 @@ public class EncodingDetectionTests
     public void A_byte_order_mark_beats_a_header_that_disagrees_with_it()
     {
         var withBom = new byte[3 + Utf8.Length];
-        Encoding.UTF8.GetPreamble().CopyTo(withBom);
+        Encoding.UTF8.GetPreamble().CopyTo(withBom, 0);
         Utf8.CopyTo(withBom, 3);
 
         // The server said Latin-1 and the file says UTF-8. The mark is in the bytes, so
@@ -79,7 +79,7 @@ public class EncodingDetectionTests
     [Fact]
     public void Utf16_is_recognised_from_its_mark()
     {
-        var bytes = Encoding.Unicode.GetBytes(Cafe);
+        var bytes = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(Cafe)).ToArray();
 
         Assert.Equal(Cafe, EncodingDetection.Decode(bytes, null));
         Assert.Equal(Encoding.Unicode, EncodingDetection.FromByteOrderMark(bytes));

@@ -94,7 +94,11 @@ public static class RobotsParser
                 if (agent == "*")
                     continue;
 
-                if (!userAgent.Contains(agent, StringComparison.Ordinal))
+                // Either direction counts: a site that writes "scrapepipeline-demo" is
+                // addressing a crawler whose token is "scrapepipeline", and reading that
+                // as "not us" silently drops the rules it wrote for us.
+                if (!userAgent.Contains(agent, StringComparison.Ordinal)
+                    && !agent.Contains(userAgent, StringComparison.Ordinal))
                     continue;
 
                 // Longest matching agent token wins; a group already chosen for

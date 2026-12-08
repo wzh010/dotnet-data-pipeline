@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using ScrapePipeline.Core;
 using ScrapePipeline.Core.Engine;
 using ScrapePipeline.Storage;
+using ScrapePipeline.Web;
 
 namespace ScrapePipeline.Worker;
 

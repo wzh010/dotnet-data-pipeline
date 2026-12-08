@@ -41,11 +41,13 @@ public class ProfileLoaderTests
     }
 
     [Fact]
-    public void A_recipe_with_no_name_at_all_is_refused() =>
-        Assert.Contains("name is required",
-            string.Join(" | ", ProfileLoader.Validate(ProfileLoader.LoadJson(
-                """{ "name": "", "seedUrls": ["https://shop.example/"], "extract": { "fields": [{ "name": "a" }] } }"""))),
-            StringComparison.Ordinal);
+    public void A_recipe_with_no_name_at_all_is_refused()
+    {
+        var error = Assert.Throws<ProfileValidationException>(() => ProfileLoader.LoadJson(
+            """{ "name": "", "seedUrls": ["https://shop.example/"], "extract": { "fields": [{ "name": "a" }] } }"""));
+
+        Assert.Contains("name is required", string.Join(" | ", error.Errors), StringComparison.Ordinal);
+    }
 
     [Fact]
     public void Every_defect_arrives_at_once_rather_than_one_per_run()
@@ -111,7 +113,7 @@ public class ProfileLoaderTests
 
         Assert.NotEmpty(profile.SeedUrls);
         Assert.NotEmpty(profile.Extract.Fields);
-        Assert.Equal(0, ProfileLoader.Validate(profile).Count);
+        Assert.Empty(ProfileLoader.Validate(profile));
     }
 
     private static string SamplesDirectory()

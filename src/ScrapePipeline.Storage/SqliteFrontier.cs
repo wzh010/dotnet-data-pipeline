@@ -1,3 +1,4 @@
+using System.Globalization;
 using Dapper;
 using ScrapePipeline.Core;
 using ScrapePipeline.Core.Urls;
@@ -164,7 +165,7 @@ public sealed class SqliteFrontier : IFrontier
             new { take },
             cancellationToken: ct));
 
-        return rows.Select(Uri.New).ToList();
+        return rows.Select(url => new Uri(url)).ToList();
     }
 
     public async Task<DateTimeOffset?> NextDueAsync(CancellationToken ct = default)
@@ -195,7 +196,7 @@ public sealed class SqliteFrontier : IFrontier
         public int Depth { get; set; }
         public int Attempt { get; set; }
 
-        public QueueEntry ToEntry() => new(Id, Uri.New(Url), Depth, Attempt);
+        public QueueEntry ToEntry() => new(Id, new Uri(Url), Depth, Attempt);
     }
 }
 

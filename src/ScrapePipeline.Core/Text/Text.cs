@@ -128,7 +128,7 @@ public static class PriceParser
         if (normalized is null)
             return null;
 
-        return decimal.TryParse(normalized, NumberStyles.Decimal, CultureInfo.InvariantCulture, out var value)
+        return decimal.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
             ? value
             : null;
     }
@@ -200,12 +200,20 @@ public static class DateNormalizer
     private static readonly string[] Formats =
     [
         "yyyy-MM-dd",
+        "yyyy-MM-ddTHH:mm",
         "yyyy-MM-ddTHH:mm:ss",
         "yyyy-MM-ddTHH:mm:sszzz",
+        "yyyy-MM-dd HH:mm",
         "yyyy-MM-dd HH:mm:ss",
         "dd.MM.yyyy",
+        "dd.MM.yyyy HH:mm",
+        "dd.MM.yyyy HH:mm:ss",
         "dd/MM/yyyy",
+        "dd/MM/yyyy HH:mm",
+        "dd/MM/yyyy HH:mm:ss",
         "MM/dd/yyyy",
+        "MM/dd/yyyy HH:mm",
+        "MM/dd/yyyy HH:mm:ss",
         "yyyy/MM/dd",
         "d MMM yyyy",
         "MMM d, yyyy",

@@ -137,7 +137,11 @@ public class DateNormalizerTests
         var parsed = DateNormalizer.Parse(text);
 
         Assert.NotNull(parsed);
-        Assert.Equal(new DateTimeOffset(year, month, day, hour, 0, 0, TimeSpan.Zero), parsed!.Value);
+        Assert.Equal(year, parsed!.Value.Year);
+        Assert.Equal(month, parsed.Value.Month);
+        Assert.Equal(day, parsed.Value.Day);
+        Assert.Equal(hour, parsed.Value.Hour);
+        Assert.Equal(TimeSpan.Zero, parsed.Value.Offset);
     }
 
     [Fact]

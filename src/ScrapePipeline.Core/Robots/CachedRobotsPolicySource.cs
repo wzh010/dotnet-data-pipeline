@@ -91,15 +91,11 @@ public sealed class CachedRobotsPolicySource : IRobotsPolicySource
         return Interpret(response, robotsUrl);
     }
 
-    private RobotsRuleSet FromCache(RobotsCacheEntry entry, Uri robotsUrl)
-    {
-        if (entry.Body is null)
-            return RobotsRuleSet.AllowAll;
-
-        return Interpret(
-            new TransportResponse(entry.StatusCode, "text/plain", entry.Body, null, NoHeaders),
-            robotsUrl);
-    }
+    // The status code is the answer for 401/403, and a cached row has no body: reading
+    // "no body" as "no rules" would turn a site that refused us into a free-for-all on
+    // the next process start.
+    private RobotsRuleSet FromCache(RobotsCacheEntry entry, Uri robotsUrl) =>
+        Interpret(new TransportResponse(entry.StatusCode, "text/plain", entry.Body, null, NoHeaders), robotsUrl);
 
     private RobotsRuleSet Interpret(TransportResponse response, Uri robotsUrl)
     {

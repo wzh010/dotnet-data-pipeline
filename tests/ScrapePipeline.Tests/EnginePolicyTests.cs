@@ -176,7 +176,7 @@ public class EnginePolicyTests
 
         Assert.Equal(3, h.Transport.PageRequests.Count);
         Assert.Equal(1, report.Failed);
-        Assert.Equal(1, h.Frontier.Rows.Count);
+        Assert.Single(h.Frontier.Rows);
         Assert.Contains(h.Frontier.Rows, r => r.State == "failed");
     }
 
@@ -382,6 +382,8 @@ public class EnginePolicyTests
 /// <summary>An extractor that returns exactly what the test says, so the loop is what is under test.</summary>
 internal sealed class StubExtractor(Func<FetchedPage, ExtractResult>? plan = null) : IExtractor
 {
+    private static readonly Func<FetchedPage, ExtractResult> Nothing = _ => new ExtractResult([], []);
+
     public Task<ExtractResult> ExtractAsync(FetchedPage page, CancellationToken ct = default) =>
-        Task.FromResult((plan ?? static _ => new ExtractResult([], []))(page));
+        Task.FromResult((plan ?? Nothing)(page));
 }

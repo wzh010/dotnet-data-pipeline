@@ -1,3 +1,5 @@
+using ScrapePipeline.Core.Robots;
+
 namespace ScrapePipeline.Core;
 
 /// <summary>

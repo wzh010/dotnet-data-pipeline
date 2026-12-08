@@ -32,11 +32,13 @@ public class StorageTests
                 await db.InitAsync();
                 await body(db);
             }
-
-            DrainPools();
         }
         finally
         {
+            // Draining here rather than on the success path: a failed assertion leaves the
+            // connection closed but pooled, and deleting the file would then throw an
+            // IOException that replaces the assertion the operator needs to see.
+            DrainPools();
             DeleteDb(path);
         }
     }
@@ -49,13 +51,10 @@ public class StorageTests
 
     private static void DeleteDb(string path)
     {
-        // WAL leaves sidecars behind.
-        foreach (var suffix in new[] { "", "-wal", "-shm", "-journal" })
-        {
-            var file = path + suffix;
-            if (File.Exists(file))
-                File.Delete(file);
-        }
+        // WAL leaves sidecars behind, and Windows can hold the main file for a moment
+        // after the last handle closes.
+        foreach (var suffix in new[] { "-wal", "-shm", "-journal", "" })
+            File.Delete(path + suffix);
     }
 
     private static ExtractedItem Book(string title, string? price, string url = "https://shop.example/book")
@@ -251,6 +250,8 @@ public class StorageTests
             Assert.False(moved.Changed);
             Assert.Equal(1, await store.CountAsync());
 
+            // One row, and it points at where the book is now: keeping the row while
+            // leaving the old address behind is how a crawl reports a URL that 404s.
             Assert.Equal("https://shop.example/new-path", Assert.Single(await ReadAllAsync(store)).SourceUrl);
         });
 
@@ -416,11 +417,11 @@ public class StorageTests
 
             await log.RecordAsync(new PageLogEntry(
                 "https://shop.example/admin".U(), 1, FrontierState.Skipped, PageOutcome.BlockedByRobots,
-                statusCode: 0, attempt: 0, itemsFound: 0, TimeSpan.Zero, null, "robots.txt disallows /admin", Now));
+                StatusCode: 0, Attempt: 0, ItemsFound: 0, TimeSpan.Zero, null, "robots.txt disallows /admin", Now));
 
             await log.RecordAsync(new PageLogEntry(
                 "https://shop.example/book".U(), 0, FrontierState.Done, PageOutcome.Stored,
-                statusCode: 200, attempt: 0, itemsFound: 3, TimeSpan.FromMilliseconds(120), "abc123", "+2 links", Now));
+                StatusCode: 200, Attempt: 0, ItemsFound: 3, TimeSpan.FromMilliseconds(120), "abc123", "+2 links", Now));
 
             // The blocked row is the evidence the rule ran before a request was spent, and
             // a status code of 0 means "never asked", not "asked and got 0".

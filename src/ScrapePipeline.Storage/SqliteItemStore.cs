@@ -92,13 +92,16 @@ public sealed class SqliteItemStore : IItemStore
         }
         else
         {
+            // The URL still moves even when nothing else did: a product that changed
+            // address keeps its row, and that row has to point at where it is now.
             await _db.Connection.ExecuteAsync(new CommandDefinition("""
                 UPDATE item
-                   SET last_seen_at = $seen,
+                   SET source_url = $url,
+                       last_seen_at = $seen,
                        times_seen = times_seen + 1
                  WHERE stable_id = $id
                 """,
-                new { id = item.StableId, seen },
+                new { id = item.StableId, url = item.SourceUrl.AbsoluteUri, seen },
                 cancellationToken: ct));
         }
 

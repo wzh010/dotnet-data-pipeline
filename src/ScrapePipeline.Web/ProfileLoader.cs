@@ -18,7 +18,7 @@ public static class ProfileLoader
         PropertyNameCaseInsensitive = true,
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
-        Converters = [new JsonStringEnumConverter()],
+        Converters = { new JsonStringEnumConverter() },
     };
 
     public static ScrapeProfile LoadFile(string path) => LoadJson(File.ReadAllText(path), Path.GetFileName(path));
@@ -120,7 +120,7 @@ public static class ProfileLoader
 
         foreach (var prefix in profile.ExtractPathPrefixes)
         {
-            if (!prefix.StartsWith('/', StringComparison.Ordinal))
+            if (!prefix.StartsWith('/'))
                 errors.Add($"extractPathPrefixes entry \"{prefix}\" must start with / (it is matched against the path)");
         }
 

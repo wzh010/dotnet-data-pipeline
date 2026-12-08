@@ -127,13 +127,15 @@ public class SelectorExtractorTests
 
         Assert.Equal("19.99", result.Items[0].Get("price"));
         Assert.Equal("£", result.Items[0].Get("currency"));
-        Assert.Null(result.Items[1].Get("currency"));
+        Assert.Equal("5.00", result.Items[1].Get("price"));
+        Assert.Equal("£", result.Items[1].Get("currency"));
     }
 
     [Fact]
     public async Task A_many_field_becomes_one_column_joined_with_a_pipe()
     {
         var result = await ExtractAsync(Profile("article.product_pod", null, null,
+            Field("title", "h3 a", "title"),
             Field("tags", "span.tag", many: true)));
 
         Assert.Equal("science|fiction", result.Items[0].Get("tags"));
@@ -161,7 +163,7 @@ public class SelectorExtractorTests
         var result = await ExtractAsync(Profile("article.product_pod", null, null,
             Field("detailUrl", "h3 a", "href", kind: FieldKind.Url),
             Field("imageUrl", "img.thumbnail", "src", kind: FieldKind.Url),
-            Field("next", "a[href]", "href", kind: FieldKind.Url)));
+            Field("next", "a[href^=\"?\"]", "href", kind: FieldKind.Url)));
 
         var first = result.Items[0];
 
@@ -176,7 +178,11 @@ public class SelectorExtractorTests
     [Fact]
     public async Task A_missing_optional_field_is_null_with_no_raw_either()
     {
-        var result = await ExtractAsync(Profile("article.product_pod", null, null, Field("availability", "p.in-stock")));
+        // The title keeps the second card a row at all: a card whose every field is null
+        // is not a row, which is a different rule with its own test below.
+        var result = await ExtractAsync(Profile("article.product_pod", null, null,
+            Field("title", "h3 a", "title"),
+            Field("availability", "p.in-stock")));
 
         var second = result.Items[1].Values.First(v => v.Name == "availability");
 

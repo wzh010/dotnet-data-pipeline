@@ -32,7 +32,7 @@ public static class UrlNormalizer
         if (!Uri.TryCreate(trimmed, UriKind.RelativeOrAbsolute, out var raw))
             return false;
 
-        Uri absolute;
+        Uri? absolute;
         if (!raw.IsAbsoluteUri)
         {
             if (baseUri is null)

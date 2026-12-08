@@ -149,7 +149,7 @@ public class RobotsFetchingTests
     private readonly FakeTransport _transport = new();
     private readonly InMemoryRobotsCache _cache = new();
 
-    private void Answer(string robotsUrl, TransportResponse response) => _transport.Respond(robotsUrl, response);
+    private void Answer(string robotsUrl, TransportResponse response) => _transport.RespondRobots(robotsUrl, response);
 
     private static TransportResponse RobotsText(string body) =>
         new(200, "text/plain", body, null, Responses.NoHeaders);
@@ -185,6 +185,20 @@ public class RobotsFetchingTests
 
         Assert.Equal(before, _transport.RobotsRequests.Count);
         Assert.False(rules.CanFetch(new Uri(Site + "admin/x")));
+    }
+
+    [Fact]
+    public async Task A_forbidden_answer_stays_forbidden_after_a_restart()
+    {
+        // The cached row has no body, so a restart that reads "no body" as "no rules"
+        // turns a site that refused us into a free-for-all on the next process start.
+        Answer(Robots, Responses.Status(403));
+        Assert.True((await Ask(Site)).DenyEverything);
+
+        var restarted = await Ask(Site);
+
+        Assert.True(restarted.DenyEverything);
+        Assert.Single(_transport.RobotsRequests);
     }
 
     [Fact]
